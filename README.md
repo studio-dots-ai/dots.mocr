@@ -683,15 +683,15 @@ Please refer to [CPU inference](https://github.com/rednote-hilab/dots.ocr/issues
 
 # Parse all layout info, both detection and recognition
 # Parse a single image
-python3 dots_mocr/parser.py demo/demo_image1.jpg
+python3 dots_mocr/parser.py demo/demo_image1.jpg --model_name rednote-hilab/dots.mocr
 # Parse a single PDF
-python3 dots_mocr/parser.py demo/demo_pdf1.pdf  --num_thread 64  # try bigger num_threads for pdf with a large number of pages
+python3 dots_mocr/parser.py demo/demo_pdf1.pdf --model_name rednote-hilab/dots.mocr --num_thread 64  # try bigger num_threads for pdf with a large number of pages
 
 # Layout detection only
-python3 dots_mocr/parser.py demo/demo_image1.jpg --prompt prompt_layout_only_en
+python3 dots_mocr/parser.py demo/demo_image1.jpg --model_name rednote-hilab/dots.mocr --prompt prompt_layout_only_en
 
 # Parse text only, except Page-header and Page-footer
-python3 dots_mocr/parser.py demo/demo_image1.jpg --prompt prompt_ocr
+python3 dots_mocr/parser.py demo/demo_image1.jpg --model_name rednote-hilab/dots.mocr --prompt prompt_ocr
 
 
 ```
