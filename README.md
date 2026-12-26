@@ -699,6 +699,10 @@ python3 dots_mocr/parser.py demo/demo_image1.jpg --prompt prompt_ocr
 
 > Notice: transformers is slower than vllm, if you want to use demo/* with transformers，just add `use_hf=True` in `DotsMOCRParser(..,use_hf=True)`
 
+If an embedded image exceeds 30,000,000 pixels, parsing stops before OCR and leaves any existing JSONL file untouched.
+The error identifies the page (starting at 1) and image dimensions. Reduce the image resolution in the PDF and retry.
+Changing `--dpi` only affects rendering after this check.
+
 <details>
 <summary><b>Output Results</b></summary>
 
