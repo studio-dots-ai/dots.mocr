@@ -14,6 +14,7 @@ import base64
 import zipfile
 import uuid
 import re
+from html import escape
 from pathlib import Path
 from PIL import Image
 import requests
@@ -223,6 +224,8 @@ def load_file_for_preview(file_path, session_state):
     try:
         if file_ext == '.pdf':
             pages = load_images_from_pdf(file_path)
+            if not pages:
+                raise ValueError("The PDF contains no pages to render.")
             pdf_cache["file_type"] = "pdf"
         elif file_ext in ['.jpg', '.jpeg', '.png']:
             image = Image.open(file_path)
@@ -231,7 +234,8 @@ def load_file_for_preview(file_path, session_state):
         else:
             return None, "<div id='page_info_box'>Unsupported file format</div>", session_state
     except Exception as e:
-        return None, f"<div id='page_info_box'>PDF loading failed: {str(e)}</div>", session_state
+        session_state["pdf_cache"] = get_initial_session_state()["pdf_cache"]
+        return None, f"<div id='page_info_box'>PDF loading failed: {escape(str(e))}</div>", session_state
     
     pdf_cache["images"] = pages
     pdf_cache["current_page"] = 0
@@ -508,6 +512,11 @@ def process_image_inference(session_state, test_image_input, file_input,
         if file_ext == '.pdf':
             # MINIMAL CHANGE: The `process_pdf_file` function is now inlined and uses session_state.
             preview_image, page_info, session_state = load_file_for_preview(input_file_path, session_state)
+            if preview_image is None:
+                return (
+                    None, "PDF loading failed.", "", "", gr.update(value=None, visible=False),
+                    page_info, "", session_state
+                )
             pdf_result = parse_pdf_with_high_level_api(dots_parser, input_file_path, prompt_mode)
             
             session_state['pdf_cache']["is_parsed"] = True

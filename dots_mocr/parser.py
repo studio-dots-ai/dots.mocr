@@ -8,7 +8,7 @@ from PIL import Image
 from dots_mocr.model.inference import inference_with_vllm
 from dots_mocr.utils.consts import image_extensions, MIN_PIXELS, MAX_PIXELS
 from dots_mocr.utils.image_utils import get_image_by_fitz_doc, fetch_image, smart_resize
-from dots_mocr.utils.doc_utils import fitz_doc_to_image, load_images_from_pdf
+from dots_mocr.utils.doc_utils import PDFRenderError, fitz_doc_to_image, load_images_from_pdf
 from dots_mocr.utils.prompts import dict_promptmode_to_prompt
 from dots_mocr.utils.layout_utils import post_process_output, draw_layout_on_image, pre_process_bboxes, parse_scene_text_output, post_process_scene_text, draw_scene_text_on_image, format_scene_text_to_markdown
 from dots_mocr.utils.svg_utils import extract_svg_from_response, svg_to_png, create_comparison_image
@@ -346,6 +346,8 @@ class DotsMOCRParser:
         print(f"loading pdf: {input_path}")
         images_origin = load_images_from_pdf(input_path, dpi=self.dpi)
         total_pages = len(images_origin)
+        if not total_pages:
+            raise PDFRenderError("The PDF contains no pages to render.")
         tasks = [
             {
                 "origin_image": image,
@@ -522,4 +524,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except PDFRenderError as exc:
+        raise SystemExit(str(exc)) from None

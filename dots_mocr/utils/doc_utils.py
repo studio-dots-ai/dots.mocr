@@ -5,6 +5,10 @@ from pydantic import BaseModel, Field
 from PIL import Image
 
 
+class PDFRenderError(ValueError):
+    """The requested PDF pages could not be rendered safely and completely."""
+
+
 class SupportedPdfParseMethod(enum.Enum):
     OCR = 'ocr'
     TXT = 'txt'
@@ -56,14 +60,15 @@ def is_page_safe_to_render(page, max_image_pixels=30_000_000):
 
             if width * height > max_image_pixels:
                 reason = (
-                    f"页面包含一个超大尺寸的内嵌图片 (xref: {xref}, "
-                    f"尺寸: {width}x{height})，像素数超过阈值 {max_image_pixels}。"
+                    f"an embedded image ({width}x{height}) exceeds the "
+                    f"{max_image_pixels:,}-pixel limit. Reduce the image resolution "
+                    "in the PDF and try again."
                 )
                 return False, reason
         
         except Exception as e:
             # 如果连获取信息都失败，也标记为不安全
-            reason = f"检查图片 xref:{xref} 的元信息时出错: {e}"
+            reason = f"could not inspect embedded image {xref}: {e}"
             return False, reason
             
     return True, "页面所有图片尺寸都在安全范围内。"
@@ -83,7 +88,6 @@ def fitz_doc_to_image(doc, target_dpi=200, origin_dpi=None) -> dict:
     mat = get_matrix(doc, target_dpi)
     pm = doc.get_pixmap(matrix=mat, alpha=False)
     if pm.width == 0 or pm.height == 0:
-        print(f"image is empty loading from pdf, skip")
         return None
         
     if pm.width > 4500 or pm.height > 4500:
@@ -95,6 +99,7 @@ def fitz_doc_to_image(doc, target_dpi=200, origin_dpi=None) -> dict:
 
 
 def load_images_from_pdf(pdf_file, dpi=200, start_page_id=0, end_page_id=None) -> list:
+    """Render a zero-based, inclusive page range without silently dropping pages."""
     images = []
     with fitz.open(pdf_file) as doc:
         pdf_page_num = doc.page_count
@@ -112,11 +117,9 @@ def load_images_from_pdf(pdf_file, dpi=200, start_page_id=0, end_page_id=None) -
                 page = doc[index]
                 is_safe, reason = is_page_safe_to_render(page)
                 if not is_safe:
-                    print(f"pdf page {index} is not safe to render, skip")
-                    return []
+                    raise PDFRenderError(f"Cannot render PDF page {index + 1}: {reason}")
                 img = fitz_doc_to_image(page, target_dpi=dpi)
                 if img is None:
-                    print(f"pdf page {index} is empty, skip")
-                    continue
+                    raise PDFRenderError(f"Cannot render PDF page {index + 1}: empty image.")
                 images.append(img)
     return images
